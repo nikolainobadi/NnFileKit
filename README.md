@@ -35,7 +35,7 @@ A lightweight Swift package providing protocol-based abstractions for file syste
 Add the package to your `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/nikolainobadi/NnFileKit.git", from: "0.10.0")
+.package(url: "https://github.com/nikolainobadi/NnFileKit.git", from: "0.10.1")
 ```
 
 Then include the libraries you need in your target:

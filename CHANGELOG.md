@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-27
+
+### Changed
+- Rename the Claude Code plugin and skill from `NnFileKit` to `nn-file-kit`, now located at `Skills/nn-file-kit/`. Use `nn-file-kit` when referencing the plugin or invoking the skill
+
 ## [0.10.0] - 2026-11-11
 
 ### Added
@@ -80,7 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Fix typo in README dependency name (`NnFileTesing` → `NnFileTesting`)
 
-[Unreleased]: https://github.com/nikolainobadi/NnFileKit/compare/0.10.0...HEAD
+[Unreleased]: https://github.com/nikolainobadi/NnFileKit/compare/0.10.1...HEAD
+[0.10.1]: https://github.com/nikolainobadi/NnFileKit/compare/0.10.0...0.10.1
 [0.10.0]: https://github.com/nikolainobadi/NnFileKit/compare/0.9.2...0.10.0
 [0.9.2]: https://github.com/nikolainobadi/NnFileKit/compare/0.9.1...0.9.2
 [0.9.1]: https://github.com/nikolainobadi/NnFileKit/compare/0.9.0...0.9.1
