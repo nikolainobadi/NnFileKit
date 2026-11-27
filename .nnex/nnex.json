@@ -7,7 +7,7 @@
       ],
       "name" : "NnFileKit",
       "path" : ".",
-      "skill" : "Skills/NnFileKit",
+      "skill" : "Skills/nn-file-kit",
       "targetType" : "library"
     }
   ]

@@ -54,10 +54,10 @@ Key invariants to preserve when touching either implementation pair:
 
 ## The NnFileKit skill
 
-`Skills/NnFileKit/` holds the Claude Code skill documenting this package's public API. It lives here, not in NobadiScripts, so that an API change and its documentation land in the same PR — a cross-repo convention had no enforcement point and silently failed.
+`Skills/nn-file-kit/` holds the Claude Code skill documenting this package's public API. It lives here, not in NobadiScripts, so that an API change and its documentation land in the same PR — a cross-repo convention had no enforcement point and silently failed.
 
 - **Any PR changing `public`/`open`/`package` declarations under `Sources/` must also touch `Skills/`.** There is no CI workflow enforcing this requirement. If a PR genuinely changes no documented behavior, apply the `skip-skill-check` label to waive it.
-- `Skills/NnFileKit/.claude-plugin/plugin.json` **deliberately has no `version` field.** Git-based marketplace sources key their cache by commit sha, so a hand-typed version is a number nothing verifies — exactly the staleness this arrangement exists to remove. Do not reintroduce it.
+- `Skills/nn-file-kit/.claude-plugin/plugin.json` **deliberately has no `version` field.** Git-based marketplace sources key their cache by commit sha, so a hand-typed version is a number nothing verifies — exactly the staleness this arrangement exists to remove. Do not reintroduce it.
 - SwiftPM ignores `Skills/`; it is not a target and never will be.
 
 ### Releasing

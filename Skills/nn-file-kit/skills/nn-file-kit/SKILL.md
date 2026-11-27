@@ -1,5 +1,5 @@
 ---
-name: NnFileKit
+name: nn-file-kit
 description: NnFileKit Swift API reference for file system access. USE WHEN importing NnFileKit, reading or writing files from Swift, navigating directories, creating nested directories, copying files or directory trees, comparing file contents, using the FileSystem or Directory protocols, DefaultFileSystem, DefaultDirectory, createDirectory, moveToTrash, withExclusiveLock, advisory file locking, findFiles, file system error handling, or MockFileSystem / MockDirectory in tests.
 user-invocable: true
 ---
@@ -13,7 +13,7 @@ Lightweight Swift package for file system access with a protocol-based, fully mo
 
 `DefaultFileSystem` still calls macOS-only `FileManager` APIs without platform guards; the iOS manifest declaration does not establish working iOS support.
 
-> This skill lives in the package repo at `Skills/NnFileKit/` and ships pinned to a release tag, so it describes the API as of that release.
+> This skill lives in the package repo at `Skills/nn-file-kit/` and ships pinned to a release tag, so it describes the API as of that release.
 
 ## Context Files
 
