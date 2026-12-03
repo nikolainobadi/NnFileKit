@@ -1,6 +1,6 @@
 # NnFileKit
 
-![Swift 6.0](https://img.shields.io/badge/Swift-6.0-orange.svg)
+![Swift 6.2](https://img.shields.io/badge/Swift-6.2-orange.svg)
 ![macOS](https://img.shields.io/badge/macOS-15.0+-blueviolet.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)
 
@@ -13,7 +13,7 @@ A lightweight Swift package providing protocol-based abstractions for file syste
 - **Protocol-driven design** — `FileSystem` and `Directory` protocols abstract all file operations
 - **Full directory management** — create nested paths, copy, move, delete, and traverse directories
 - **File operations** — read, write, create, copy, compare, delete, and search files by extension
-- **Exclusive file locking** — run synchronous work while holding an advisory lock with `FileSystem.withExclusiveLock(at:_:)`
+- **Exclusive file locking** — run work while holding an advisory lock with `FileSystem.withExclusiveLock(at:_:)` from synchronous code, or `withExclusiveLockAsync(at:_:)` when the work needs to `await`
 - **Recursive file search** — find files with optional extension filtering across nested directories
 - **Desktop and home directory access** — convenient accessors for common locations
 - **Trash support** — move items to trash instead of permanent deletion
@@ -25,7 +25,7 @@ A lightweight Swift package providing protocol-based abstractions for file syste
 
 ## Requirements
 
-- Swift 6.0+
+- Swift 6.2+
 - macOS 15.0+
 
 ## Installation
@@ -86,7 +86,9 @@ try fileSystem.moveToTrash(at: "/path/to/unwanted-file.txt")
 
 `DefaultFileSystem.readFile(at:)` throws `FileSystemError.fileNotFound` with the requested path when the file does not exist.
 
-Use `try fileSystem.withExclusiveLock(at: lockPath) { /* synchronous work */ }` to run work under an exclusive advisory lock. The lock file's parent directory must already exist. `DefaultFileSystem` creates the lock file if needed and leaves it in place after releasing the lock, including when the closure throws. The lock is not reentrant. Failure to open or lock the file throws `FileSystemError.lockFailed(path:reason:)`; errors from the closure pass through unchanged. Custom `FileSystem` conformers must implement `withExclusiveLock(at:_:)`.
+Use `try fileSystem.withExclusiveLock(at: lockPath) { /* synchronous work */ }` to run work under an exclusive advisory lock. The lock file's parent directory must already exist. `DefaultFileSystem` creates the lock file if needed and leaves it in place after releasing the lock, including when the closure throws. The lock is not reentrant. Failure to open or lock the file throws `FileSystemError.lockFailed(path:reason:)`; errors from the closure pass through unchanged. Custom `FileSystem` conformers must implement `withExclusiveLock(at:_:)` and `withExclusiveLockAsync(at:_:)`.
+
+`withExclusiveLock(at:_:)` blocks the calling thread while it waits, so it is marked `noasync`: calling it from an `async` function is a compile error. From async code, use `try await fileSystem.withExclusiveLockAsync(at: lockPath) { /* async work */ }`. It takes the same lock, runs the closure in the caller's isolation, and lets the closure `await` while the lock is held. It waits without blocking a thread by retrying the lock with backoff from 5 ms up to 100 ms, so a release may be noticed up to 100 ms late, and a waiter can lose to callers blocked in the synchronous method. Cancelling the task while it waits throws `CancellationError`. On one actor, don't take the synchronous lock on a path while a task on that actor holds the async lock on the same path; the two calls deadlock.
 
 ### Working with Directories
 
@@ -145,7 +147,7 @@ Missing directory lookups through `MockFileSystem.directory(at:)` and `MockDirec
 
 Missing file reads through `MockFileSystem.readFile(at:)` and `MockDirectory.readFile(named:)` throw `FileSystemError.fileNotFound` with the missing file's full path.
 
-`MockFileSystem.withExclusiveLock(at:_:)` records the path in `lockedPaths` and runs the closure without taking a real file lock. The closure can call other mock methods. With `throwError: true`, the operation throws before recording the path or running the closure.
+`MockFileSystem.withExclusiveLock(at:_:)` records the path in `lockedPaths` and runs the closure without taking a real file lock. The closure can call other mock methods. `withExclusiveLockAsync(at:_:)` behaves the same and awaits the closure. With `throwError: true`, either method throws before recording the path or running the closure.
 
 ```swift
 import NnFileTesting

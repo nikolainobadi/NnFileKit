@@ -260,6 +260,8 @@ extension DefaultFileSystemTests {
             try await sut.withExclusiveLockAsync(at: lockPath) { 42 }
         }
 
+        // Let the task find the lock held and start polling before it is released.
+        try await Task.sleep(for: .milliseconds(30))
         releaseLock(heldDescriptor)
 
         #expect(try await task.value == 42)
@@ -321,7 +323,12 @@ private extension DefaultFileSystemTests {
     func holdLock(at path: String) throws -> Int32 {
         let fd = open(path, O_CREAT | O_RDWR, 0o644)
 
-        guard fd >= 0, flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+        guard fd >= 0 else {
+            throw LockTestError.couldNotHoldLock
+        }
+
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+            close(fd)
             throw LockTestError.couldNotHoldLock
         }
 
