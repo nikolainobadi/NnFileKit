@@ -172,10 +172,125 @@ extension DefaultFileSystemTests {
     }
 }
 
+// MARK: - Async File Locking
+extension DefaultFileSystemTests {
+    @Test
+    func `Async exclusive lock runs an awaiting body and returns its value`() async throws {
+        let sut = makeSUT()
+        let lockPath = try makeLockPath()
+
+        let value = try await sut.withExclusiveLockAsync(at: lockPath) {
+            await Task.yield()
+            return 42
+        }
+
+        #expect(value == 42)
+    }
+
+    @Test
+    func `Async lock is held while the body runs`() async throws {
+        let sut = makeSUT()
+        let lockPath = try makeLockPath()
+
+        let acquiredWhileHeld = try await sut.withExclusiveLockAsync(at: lockPath) {
+            canAcquireLock(at: lockPath)
+        }
+
+        #expect(!acquiredWhileHeld)
+    }
+
+    @Test
+    func `Async lock is released after the body returns`() async throws {
+        let sut = makeSUT()
+        let lockPath = try makeLockPath()
+
+        try await sut.withExclusiveLockAsync(at: lockPath) { }
+
+        #expect(canAcquireLock(at: lockPath))
+    }
+
+    @Test
+    func `Async lock is released after the body throws`() async throws {
+        let sut = makeSUT()
+        let lockPath = try makeLockPath()
+
+        _ = try? await sut.withExclusiveLockAsync(at: lockPath) {
+            throw LockTestError.bodyFailed
+        }
+
+        #expect(canAcquireLock(at: lockPath))
+    }
+
+    @Test
+    func `Async body error passes through unchanged`() async throws {
+        let sut = makeSUT()
+        let lockPath = try makeLockPath()
+
+        await #expect(throws: LockTestError.bodyFailed) {
+            try await sut.withExclusiveLockAsync(at: lockPath) {
+                throw LockTestError.bodyFailed
+            }
+        }
+    }
+
+    @Test
+    func `Async locking in a missing directory throws lock failed with its path`() async {
+        let sut = makeSUT()
+        let lockPath = NSTemporaryDirectory().appendingPathComponent(UUID().uuidString + "/missing/app.lock")
+
+        let error = await #expect(throws: FileSystemError.self) {
+            try await sut.withExclusiveLockAsync(at: lockPath) { }
+        }
+
+        guard case .lockFailed(let path, _)? = error else {
+            Issue.record("Expected lockFailed, got \(String(describing: error))")
+            return
+        }
+
+        #expect(path == lockPath)
+    }
+
+    @Test
+    func `Async lock is acquired once another holder releases it`() async throws {
+        let sut = makeSUT()
+        let lockPath = try makeLockPath()
+        let heldDescriptor = try holdLock(at: lockPath)
+
+        let task = Task {
+            try await sut.withExclusiveLockAsync(at: lockPath) { 42 }
+        }
+
+        // Let the task find the lock held and start polling before it is released.
+        try await Task.sleep(for: .milliseconds(30))
+        releaseLock(heldDescriptor)
+
+        #expect(try await task.value == 42)
+    }
+
+    @Test
+    func `Cancelling a task that waits for a held lock throws cancellation`() async throws {
+        let sut = makeSUT()
+        let lockPath = try makeLockPath()
+        let heldDescriptor = try holdLock(at: lockPath)
+        defer { releaseLock(heldDescriptor) }
+
+        let task = Task {
+            try await sut.withExclusiveLockAsync(at: lockPath) { }
+        }
+
+        task.cancel()
+
+        await #expect(throws: CancellationError.self) {
+            try await task.value
+        }
+    }
+}
+
 // MARK: - Lock Helpers
 private extension DefaultFileSystemTests {
     enum LockTestError: Error {
         case bodyFailed
+        case couldNotHoldLock
     }
 
     func makeLockPath() throws -> String {
@@ -202,6 +317,27 @@ private extension DefaultFileSystemTests {
         flock(fd, LOCK_UN)
 
         return true
+    }
+
+    /// Takes the lock through a separate file descriptor and returns it, standing in for another holder.
+    func holdLock(at path: String) throws -> Int32 {
+        let fd = open(path, O_CREAT | O_RDWR, 0o644)
+
+        guard fd >= 0 else {
+            throw LockTestError.couldNotHoldLock
+        }
+
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+            close(fd)
+            throw LockTestError.couldNotHoldLock
+        }
+
+        return fd
+    }
+
+    func releaseLock(_ fd: Int32) {
+        flock(fd, LOCK_UN)
+        close(fd)
     }
 }
 

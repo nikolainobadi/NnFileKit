@@ -43,7 +43,7 @@ public init(
 | Property | Type | Description |
 |----------|------|-------------|
 | `capturedPaths` | `[String]` | Every path passed to `directory(at:)` or `createDirectory(at:)`, in order (read-only) |
-| `lockedPaths` | `[String]` | Every path passed to `withExclusiveLock(at:_:)`, in order (read-only) |
+| `lockedPaths` | `[String]` | Every path passed to `withExclusiveLock(at:_:)` or `withExclusiveLockAsync(at:_:)`, in order (read-only) |
 | `pathToMoveToTrash` | `String?` | The last path passed to `moveToTrash(at:)` (read-only) |
 | `writtenFilePath` | `String?` | The last path passed to `writeFile(at:contents:)` (read-only) |
 | `writtenFileContents` | `String?` | The last contents passed to `writeFile(at:contents:)` (read-only) |
@@ -60,6 +60,7 @@ public init(
 - `writeFile(at:contents:)` **always** records into `writtenFilePath` / `writtenFileContents`, and *additionally* mutates the containing `MockDirectory` when one resolves. It does not throw for an unconfigured directory
 - `moveToTrash(at:)` records the path in `pathToMoveToTrash`
 - `withExclusiveLock(at:_:)` records the path in `lockedPaths`, then runs `body` **without a real lock** and outside the mock's internal mutex, so `body` can call other mock methods. With `throwError` it throws before recording or running `body`
+- `withExclusiveLockAsync(at:_:)` behaves the same, awaiting `body` instead of calling it. The sync `withExclusiveLock(at:_:)` is `noasync`, so `async` tests must use `withExclusiveLockAsync(at:_:)`
 - `throwError: true` short-circuits all of the above with `NSError(domain: "MockFileSystem", code: 2)`. `directory(at:)` / `createDirectory(at:)` throw *before* recording, so `capturedPaths` stays empty
 
 ### Usage Example
