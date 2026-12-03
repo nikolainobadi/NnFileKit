@@ -8,8 +8,8 @@ user-invocable: true
 
 Lightweight Swift package for file system access with a protocol-based, fully mockable design.
 
-**Dependency:** `https://github.com/nikolainobadi/NnFileKit.git` (from `0.10.0`)
-**Declared deployment minimums:** macOS 15 / iOS 18 | **Swift:** 6.0
+**Dependency:** `https://github.com/nikolainobadi/NnFileKit.git` (from `0.11.0`)
+**Declared deployment minimums:** macOS 15 / iOS 18 | **Swift:** 6.2+
 
 `DefaultFileSystem` still calls macOS-only `FileManager` APIs without platform guards; the iOS manifest declaration does not establish working iOS support.
 

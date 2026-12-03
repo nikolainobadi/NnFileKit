@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-`Package.swift` declares minimum deployment targets of macOS 15 and iOS 18.
+`Package.swift` requires Swift 6.2+ and declares minimum deployment targets of macOS 15 and iOS 18.
 
 ```bash
 swift build
@@ -39,7 +39,7 @@ Key invariants to preserve when touching either implementation pair:
 - `MockFileSystem.directory(at:)` resolves through `directoryMap`, then its home or root tree, then `directoryToLoad`, and finally throws `FileSystemError.directoryNotFound` (matching `DefaultFileSystem`); `MockDirectory.subdirectory(named:)` likewise throws `directoryNotFound` for an unknown name; lookup and creation record requested paths in `capturedPaths`. `readFile(at:)` checks `fileContentsToRead` first, then falls back to the containing directory, then throws `FileSystemError.fileNotFound`.
 - Missing-file reads throw `FileSystemError.fileNotFound` with the full path in `DefaultFileSystem.readFile(at:)` and both `Directory` implementations’ `readFile(named:)`; injected mock failures still use `NSError`.
 - `DefaultFileSystem.withExclusiveLock(at:_:)` creates the lock file and blocks on `flock(LOCK_EX)`, releasing the lock when the body returns or throws. The parent directory must already exist. The lock is advisory and not reentrant; leave the lock file in place. Open/lock failures throw `FileSystemError.lockFailed(path:reason:)`; body errors pass through. It is `noasync` on the protocol and both conformers.
-- `DefaultFileSystem.withExclusiveLockAsync(at:_:)` shares the same lock file, but polls `flock(LOCK_EX | LOCK_NB)` with `Task.sleep` backoff (5 ms doubling to 100 ms) instead of blocking a thread. It and its `body` are `nonisolated(nonsending)` (caller's isolation). Cancellation while waiting throws `CancellationError`; once acquired, the lock is held across `await`s in `body`. A polling waiter can lose to blocked sync waiters.
+- `DefaultFileSystem.withExclusiveLockAsync(at:_:)` shares the same lock file, but polls `flock(LOCK_EX | LOCK_NB)` with `Task.sleep` backoff (5 ms doubling to 100 ms) instead of blocking a thread. It and its `body` are `nonisolated(nonsending)` (caller's isolation). Cancellation while waiting throws `CancellationError`; once acquired, the lock is held across `await`s in `body`. A polling waiter can lose to blocked sync waiters. Taking the sync lock on the same path from synchronous code on that actor while `body` is suspended deadlocks: the blocked actor cannot resume `body` to release the lock.
 - `MockFileSystem.withExclusiveLock(at:_:)` records `lockedPaths` and runs the body without a real file lock, outside its internal mutex so other mock methods can be called. `throwError: true` fails before recording or running the body. `withExclusiveLockAsync(at:_:)` does the same through the shared `recordLock(at:)` helper and awaits the body.
 - `MockFileSystem.writeFile(at:contents:)` always records into `writtenFilePath`/`writtenFileContents`, and additionally mutates the containing `MockDirectory` when one is configured.
 - `NnConfigManager` creates its config folder through `FileSystem.createDirectory(at:)` and traverses nested config paths with the `Directory` relative-path helpers. A leading `/` in a nested file path is stripped into relative components.

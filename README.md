@@ -35,7 +35,7 @@ A lightweight Swift package providing protocol-based abstractions for file syste
 Add the package to your `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/nikolainobadi/NnFileKit.git", from: "0.10.1")
+.package(url: "https://github.com/nikolainobadi/NnFileKit.git", from: "0.11.0")
 ```
 
 Then include the libraries you need in your target:
@@ -88,7 +88,7 @@ try fileSystem.moveToTrash(at: "/path/to/unwanted-file.txt")
 
 Use `try fileSystem.withExclusiveLock(at: lockPath) { /* synchronous work */ }` to run work under an exclusive advisory lock. The lock file's parent directory must already exist. `DefaultFileSystem` creates the lock file if needed and leaves it in place after releasing the lock, including when the closure throws. The lock is not reentrant. Failure to open or lock the file throws `FileSystemError.lockFailed(path:reason:)`; errors from the closure pass through unchanged. Custom `FileSystem` conformers must implement `withExclusiveLock(at:_:)` and `withExclusiveLockAsync(at:_:)`.
 
-`withExclusiveLock(at:_:)` blocks the calling thread while it waits, so it is marked `noasync`: calling it from an `async` function is a compile error. From async code, use `try await fileSystem.withExclusiveLockAsync(at: lockPath) { /* async work */ }`. It takes the same lock, runs the closure in the caller's isolation, and lets the closure `await` while the lock is held. It waits without blocking a thread by retrying the lock with backoff from 5 ms up to 100 ms, so a release may be noticed up to 100 ms late, and a waiter can lose to callers blocked in the synchronous method. Cancelling the task while it waits throws `CancellationError`. On one actor, don't take the synchronous lock on a path while a task on that actor holds the async lock on the same path; the two calls deadlock.
+`withExclusiveLock(at:_:)` blocks the calling thread while it waits, so it is marked `noasync`: calling it from an `async` function is a compile error. From async code, use `try await fileSystem.withExclusiveLockAsync(at: lockPath) { /* async work */ }`. It takes the same lock, runs the closure in the caller's isolation, and lets the closure `await` while the lock is held. It waits without blocking a thread by retrying the lock with backoff from 5 ms up to 100 ms. Sleep tolerance and task scheduling can delay the next attempt further, and a waiter can lose to callers blocked in the synchronous method. Cancelling the task while it waits throws `CancellationError`. On one actor, don't take the synchronous lock on a path while a task on that actor holds the async lock on the same path; the two calls deadlock.
 
 ### Working with Directories
 

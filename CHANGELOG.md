@@ -7,13 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-03
+
 ### Added
 - `FileSystem.withExclusiveLockAsync(at:_:)` takes the same advisory lock as `withExclusiveLock(at:_:)` from async code, and its closure can `await` while the lock is held. It runs in the caller's isolation (`nonisolated(nonsending)`), waits for the lock by polling instead of blocking a thread, and throws `CancellationError` if the task is cancelled while waiting. `MockFileSystem` implements it by recording `lockedPaths`, like the sync version
 
 ### Changed
-- **Breaking:** `withExclusiveLock(at:_:)` is now `noasync`: calling it from an `async` function is a compile error that points to `withExclusiveLockAsync(at:_:)`. Calls from synchronous code are unaffected
+- **Breaking:** `withExclusiveLock(at:_:)` is now `noasync`: calling it from an `async` function is a compile error. Replace async calls with `try await withExclusiveLockAsync(at:_:)`. Calls from synchronous code are unaffected
 - **Breaking:** Custom `FileSystem` conformers must implement `withExclusiveLockAsync(at:_:)`
-- **Breaking:** `swift-tools-version` is now 6.2, so building the package requires a Swift 6.2+ compiler (Xcode 26 or later)
+- **Breaking:** `swift-tools-version` is now 6.2. Upgrade to a Swift 6.2+ compiler (Xcode 26 or later) to build the package
 
 ## [0.10.1] - 2026-11-27
 
@@ -93,7 +95,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Fix typo in README dependency name (`NnFileTesing` → `NnFileTesting`)
 
-[Unreleased]: https://github.com/nikolainobadi/NnFileKit/compare/0.10.1...HEAD
+[Unreleased]: https://github.com/nikolainobadi/NnFileKit/compare/0.11.0...HEAD
+[0.11.0]: https://github.com/nikolainobadi/NnFileKit/compare/0.10.1...0.11.0
 [0.10.1]: https://github.com/nikolainobadi/NnFileKit/compare/0.10.0...0.10.1
 [0.10.0]: https://github.com/nikolainobadi/NnFileKit/compare/0.9.2...0.10.0
 [0.9.2]: https://github.com/nikolainobadi/NnFileKit/compare/0.9.1...0.9.2
