@@ -48,7 +48,29 @@ public protocol FileSystem: Sendable {
     ///   - body: The work to perform while the lock is held.
     /// - Returns: The value `body` returns.
     /// - Throws: ``FileSystemError/lockFailed(path:reason:)`` if the lock can't be taken, or whatever `body` throws.
+    /// - Important: Blocks the calling thread while waiting, so it is unavailable from async code.
+    ///   Use ``withExclusiveLockAsync(at:_:)`` there instead.
+    @available(*, noasync, message: "Blocks the calling thread; use withExclusiveLockAsync(at:_:) from async code")
     func withExclusiveLock<T>(at path: String, _ body: () throws -> T) throws -> T
+
+    /// Runs async `body` while holding an exclusive advisory lock on the file at `path`, creating the file if needed.
+    /// Waits for the lock by polling, without blocking a thread, and runs `body` in the caller's isolation.
+    /// The lock is not reentrant, and the lock file is left in place afterwards.
+    ///
+    /// - Warning: Don't take the sync ``withExclusiveLock(at:_:)`` on the same path from the same actor while this
+    ///   lock is held — for example from synchronous `@MainActor` code while a `@MainActor` task is suspended
+    ///   inside `body`. The sync call blocks the actor's thread, `body` can never resume to release the lock,
+    ///   and both deadlock.
+    /// - Parameters:
+    ///   - path: The absolute path of the lock file. Its parent directory must already exist.
+    ///   - body: The async work to perform while the lock is held.
+    /// - Returns: The value `body` returns.
+    /// - Throws: ``FileSystemError/lockFailed(path:reason:)`` if the lock can't be taken,
+    ///   `CancellationError` if the task is cancelled while waiting, or whatever `body` throws.
+    nonisolated(nonsending) func withExclusiveLockAsync<T>(
+        at path: String,
+        _ body: nonisolated(nonsending) () async throws -> T
+    ) async throws -> T
 }
 
 // MARK: - Helpers

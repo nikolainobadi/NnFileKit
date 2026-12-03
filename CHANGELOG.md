@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `FileSystem.withExclusiveLockAsync(at:_:)` takes the same advisory lock as `withExclusiveLock(at:_:)` from async code, and its closure can `await` while the lock is held. It runs in the caller's isolation (`nonisolated(nonsending)`), waits for the lock by polling instead of blocking a thread, and throws `CancellationError` if the task is cancelled while waiting. `MockFileSystem` implements it by recording `lockedPaths`, like the sync version
+
+### Changed
+- **Breaking:** `withExclusiveLock(at:_:)` is now `noasync`: calling it from an `async` function is a compile error that points to `withExclusiveLockAsync(at:_:)`. Calls from synchronous code are unaffected
+- **Breaking:** Custom `FileSystem` conformers must implement `withExclusiveLockAsync(at:_:)`
+- **Breaking:** `swift-tools-version` is now 6.2, so building the package requires a Swift 6.2+ compiler (Xcode 26 or later)
+
 ## [0.10.1] - 2026-11-27
 
 ### Changed

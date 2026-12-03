@@ -329,6 +329,59 @@ extension MockFileSystemTests {
     }
 }
 
+// MARK: - Async File Locking
+extension MockFileSystemTests {
+    @Test
+    func `Async exclusive lock records the path and returns the awaited body's value`() async throws {
+        let sut = makeSUT()
+
+        let value = try await sut.withExclusiveLockAsync(at: "/Users/Home/.app/app.lock") {
+            await Task.yield()
+            return 42
+        }
+
+        #expect(value == 42)
+        #expect(sut.lockedPaths == ["/Users/Home/.app/app.lock"])
+    }
+
+    @Test
+    func `Async body can call other mock methods while the lock is held`() async throws {
+        let sut = makeSUT()
+
+        try await sut.withExclusiveLockAsync(at: "/app.lock") {
+            try sut.writeFile(at: "/file.txt", contents: "data")
+        }
+
+        #expect(sut.writtenFileContents == "data")
+    }
+
+    @Test
+    func `Async body error passes through the mock lock unchanged`() async {
+        let sut = makeSUT()
+
+        await #expect(throws: MockLockTestError.bodyFailed) {
+            try await sut.withExclusiveLockAsync(at: "/app.lock") {
+                throw MockLockTestError.bodyFailed
+            }
+        }
+    }
+
+    @Test
+    func `Error flag fails the async lock before the body runs`() async {
+        let sut = makeSUT(throwError: true)
+        var bodyRan = false
+
+        await #expect(throws: NSError.self) {
+            try await sut.withExclusiveLockAsync(at: "/app.lock") {
+                bodyRan = true
+            }
+        }
+
+        #expect(!bodyRan)
+        #expect(sut.lockedPaths.isEmpty)
+    }
+}
+
 // MARK: - Error Flag Helpers
 extension MockFileSystemTests {
     enum ThrowingOperation: CaseIterable {

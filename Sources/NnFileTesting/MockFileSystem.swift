@@ -164,12 +164,22 @@ extension MockFileSystem {
 
     /// Records `path` in ``lockedPaths`` and runs `body` without taking a real lock.
     /// `body` runs outside the mock's internal lock, so it can call other mock methods.
+    @available(*, noasync, message: "Blocks the calling thread; use withExclusiveLockAsync(at:_:) from async code")
     public func withExclusiveLock<T>(at path: String, _ body: () throws -> T) throws -> T {
-        try throwIfNeeded()
-
-        storage.state.withLock { $0.lockedPaths.append(path) }
+        try recordLock(at: path)
 
         return try body()
+    }
+
+    /// Records `path` in ``lockedPaths`` and awaits `body` without taking a real lock.
+    /// `body` runs outside the mock's internal lock, so it can call other mock methods.
+    public nonisolated(nonsending) func withExclusiveLockAsync<T>(
+        at path: String,
+        _ body: nonisolated(nonsending) () async throws -> T
+    ) async throws -> T {
+        try recordLock(at: path)
+
+        return try await body()
     }
 }
 
@@ -207,6 +217,13 @@ private extension MockFileSystem {
         if throwError {
             throw NSError(domain: "MockFileSystem", code: 2)
         }
+    }
+
+    /// Shared by both lock overloads: fails first when `throwError` is set, otherwise records `path`.
+    func recordLock(at path: String) throws {
+        try throwIfNeeded()
+
+        storage.state.withLock { $0.lockedPaths.append(path) }
     }
 }
 
