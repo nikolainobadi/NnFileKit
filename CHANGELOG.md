@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `DefaultDirectory.copy(to:overwrite:)` no longer writes the folder's top-level items beside the copy (as `<name><item>`) in apps built for macOS 26 or later. On those targets, `FileManager.copyItem` treats a source path ending in `/` differently, and `DefaultDirectory.path` always ends in one. A directory reached through a symlink still copies the linked folder's contents. The same bug also left the copy empty when `overwrite: true` replaced an existing one
+
+### Changed
+- `DefaultDirectory.copy(to:overwrite:)` throws `FileSystemError.directoryNotFound(path)` when its source is missing, a regular file, or a broken symlink, instead of a Cocoa `NSError`
+
 ## [0.11.0] - 2026-12-03
 
 ### Added
