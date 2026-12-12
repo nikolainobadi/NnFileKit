@@ -272,8 +272,10 @@ public struct DefaultDirectory: Directory, Sendable
 - `containsFile(named:)` is `true` only for files — a subdirectory with that name returns `false`
 - `createSubdirectory(named:)` throws if the subdirectory already exists; `createSubfolderIfNeeded(named:)` returns the existing folder if present
 - `subdirectory(named:)` throws `FileSystemError.directoryNotFound` when absent or not a directory
-- `copy(to:overwrite:)` / `copyFile(named:to:overwrite:)` use `FileManager.copyItem` — bytes, nested structure, and symlinks are preserved. With `overwrite: true` an existing destination is **removed first** (not atomic); with `false`, an existing destination makes the copy throw
-- `copy(to:overwrite:)` on a directory reached through a symlink copies the linked folder's contents (the copy is a real directory, not a link); symlinks *inside* the tree are copied as symlinks. If the source is missing, a regular file, or a broken symlink, it throws `FileSystemError.directoryNotFound(path)` and copies nothing. The copy is correct regardless of the consuming app's deployment target — earlier versions flattened the folder's top-level items beside the copy in apps built for macOS 26+
+- `copy(to:overwrite:)` creates one directory under `parent` using the source name. All entries, including hidden subfolders, stay inside the copy even when the app targets macOS 26 or later.
+- If the source is a symlink to a directory, the copy is a real directory with the link's name and the target's contents. Symlinks *inside* the tree remain symlinks.
+- If the source directory is missing, a regular file, or a broken symlink, `copy(to:overwrite:)` throws `FileSystemError.directoryNotFound(path)` before removing any existing destination, even with `overwrite: true`.
+- `copy(to:overwrite:)` and `copyFile(named:to:overwrite:)` use `FileManager.copyItem` and preserve file bytes. With `overwrite: false`, an existing destination makes the copy throw. With `true`, replacement is non-atomic because the existing destination is removed before copying.
 - `fileContentsEqual(named:in:)` uses `FileManager.contentsEqual` (byte comparison, binary-safe)
 - `findFiles` recursive mode uses `FileManager.enumerator`; non-recursive uses `contentsOfDirectory`; extension match is exact (`pathExtension == ext`)
 - `readFile(named:)` throws `FileSystemError.fileNotFound` when the file is absent
@@ -295,7 +297,7 @@ public enum FileSystemError: Error {
 
 | Case | Associated Value | Thrown When |
 |------|------------------|-------------|
-| `directoryNotFound` | `String` (path) | `directory(at:)` / `subdirectory(named:)` find no directory at the path |
+| `directoryNotFound` | `String` (path) | `directory(at:)` / `subdirectory(named:)` find no directory at the path, or the source of `DefaultDirectory.copy(to:overwrite:)` does not resolve to a directory |
 | `fileNotFound` | `String` (path) | `readFile(at:)` / `readFile(named:)` is called for a file that doesn't exist, or `fileContentsEqual(named:in:)` for a file missing from the receiver |
 | `invalidName` | `String` (name or path) | A `named:` argument contains `/`, or an `atRelativePath:` argument begins with `/` |
 | `lockFailed` | `path: String`, `reason: String` (`strerror` text) | `withExclusiveLock(at:_:)` or `withExclusiveLockAsync(at:_:)` can't open or lock the lock file (e.g. its parent directory is missing) |

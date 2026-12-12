@@ -7,11 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-- `DefaultDirectory.copy(to:overwrite:)` no longer writes the folder's top-level items beside the copy (as `<name><item>`) in apps built for macOS 26 or later. On those targets, `FileManager.copyItem` treats a source path ending in `/` differently, and `DefaultDirectory.path` always ends in one. A directory reached through a symlink still copies the linked folder's contents. The same bug also left the copy empty when `overwrite: true` replaced an existing one
+## [0.12.0] - 2026-12-12
 
 ### Changed
 - `DefaultDirectory.copy(to:overwrite:)` throws `FileSystemError.directoryNotFound(path)` when its source is missing, a regular file, or a broken symlink, instead of a Cocoa `NSError`
+
+### Fixed
+- In apps targeting macOS 26 or later, `DefaultDirectory.copy(to:overwrite:)` no longer writes top-level items beside the copied folder as `<name><item>` or leaves the replacement folder empty when `overwrite: true`. A directory reached through a symlink still copies the linked folder's contents
 
 ## [0.11.0] - 2026-12-03
 
@@ -101,7 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Fix typo in README dependency name (`NnFileTesing` → `NnFileTesting`)
 
-[Unreleased]: https://github.com/nikolainobadi/NnFileKit/compare/0.11.0...HEAD
+[Unreleased]: https://github.com/nikolainobadi/NnFileKit/compare/0.12.0...HEAD
+[0.12.0]: https://github.com/nikolainobadi/NnFileKit/compare/0.11.0...0.12.0
 [0.11.0]: https://github.com/nikolainobadi/NnFileKit/compare/0.10.1...0.11.0
 [0.10.1]: https://github.com/nikolainobadi/NnFileKit/compare/0.10.0...0.10.1
 [0.10.0]: https://github.com/nikolainobadi/NnFileKit/compare/0.9.2...0.10.0
