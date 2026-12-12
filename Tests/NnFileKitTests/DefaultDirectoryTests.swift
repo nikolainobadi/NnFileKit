@@ -520,6 +520,65 @@ extension DefaultDirectoryTests {
     }
 
     @Test
+    func `Copy source path has no trailing slash`() throws {
+        let sut = try makeSUT()
+
+        #expect(sut.path.hasSuffix("/"))
+        #expect(!sut.copySourcePath.hasSuffix("/"))
+    }
+
+    @Test
+    func `Copy source path for the root folder stays the root`() throws {
+        let sut = try makeSUT(path: "/")
+
+        #expect(sut.copySourcePath == "/")
+    }
+
+    @Test
+    func `Copying a folder adds nothing beside the copy`() throws {
+        let sut = try makeSUT()
+        let destination = try makeSUT()
+        try sut.createFile(named: "note.txt", contents: "")
+        try sut.createSubdirectory(named: ".hidden").createFile(named: "config.json", contents: "{}")
+        try sut.createSubdirectory(named: "sub").createFile(named: "nested.txt", contents: "")
+
+        try sut.copy(to: destination, overwrite: false)
+
+        let destinationContents = try FileManager.default.contentsOfDirectory(atPath: destination.path)
+        #expect(destinationContents == [sut.name])
+    }
+
+    @Test
+    func `Copied folder keeps hidden subfolders inside it`() throws {
+        let sut = try makeSUT()
+        let destination = try makeSUT()
+        try sut.createSubdirectory(named: ".hidden").createFile(named: "config.json", contents: "{}")
+
+        let copy = try sut.copy(to: destination, overwrite: false)
+
+        let hiddenFilePath = copy.path.appendingPathComponent(".hidden/config.json")
+        #expect(FileManager.default.fileExists(atPath: hiddenFilePath))
+    }
+
+    @Test
+    func `Copying a folder reached through a symlink copies its contents`() throws {
+        let container = try makeSUT()
+        let destination = try makeSUT()
+        let target = try container.createSubdirectory(named: "target")
+        try target.createFile(named: "note.txt", contents: "linked")
+        let linkPath = container.path.appendingPathComponent("link")
+        try FileManager.default.createSymbolicLink(atPath: linkPath, withDestinationPath: target.path)
+        let sut = try makeSUT(path: linkPath)
+
+        let copy = try sut.copy(to: destination, overwrite: false)
+
+        let copyPath = destination.path.appendingPathComponent("link")
+        let copyType = try FileManager.default.attributesOfItem(atPath: copyPath)[.type] as? FileAttributeType
+        #expect(copyType == .typeDirectory)
+        #expect(try copy.readFile(named: "note.txt") == "linked")
+    }
+
+    @Test
     func `Copied file keeps bytes that are not valid UTF-8`() throws {
         let sut = try makeSUT()
         let destination = try makeSUT()
@@ -634,6 +693,62 @@ extension DefaultDirectoryTests {
         #expect(throws: (any Error).self) {
             try sut.copy(to: destination, overwrite: false)
         }
+    }
+
+    @Test
+    func `Copying a folder that does not exist throws directory not found`() throws {
+        let destination = try makeSUT()
+        let sut = try makeSUT(path: NSTemporaryDirectory().appendingPathComponent(UUID().uuidString))
+
+        let error = #expect(throws: FileSystemError.self) {
+            try sut.copy(to: destination, overwrite: false)
+        }
+
+        guard case .directoryNotFound(let path)? = error else {
+            Issue.record("Expected directoryNotFound, got \(String(describing: error))")
+            return
+        }
+
+        #expect(path == sut.path)
+    }
+
+    @Test
+    func `Copying a directory whose path is a file throws and copies nothing`() throws {
+        let container = try makeSUT()
+        let destination = try makeSUT()
+        let filePath = try container.createFile(named: "note.txt", contents: "")
+        let sut = try makeSUT(path: filePath)
+
+        let error = #expect(throws: FileSystemError.self) {
+            try sut.copy(to: destination, overwrite: false)
+        }
+
+        guard case .directoryNotFound? = error else {
+            Issue.record("Expected directoryNotFound, got \(String(describing: error))")
+            return
+        }
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: destination.path).isEmpty)
+    }
+
+    @Test
+    func `Copying through a broken symlink throws and copies nothing`() throws {
+        let container = try makeSUT()
+        let destination = try makeSUT()
+        let linkPath = container.path.appendingPathComponent("broken")
+        try FileManager.default.createSymbolicLink(atPath: linkPath, withDestinationPath: container.path.appendingPathComponent("missing"))
+        let sut = try makeSUT(path: linkPath)
+
+        let error = #expect(throws: FileSystemError.self) {
+            try sut.copy(to: destination, overwrite: false)
+        }
+
+        guard case .directoryNotFound? = error else {
+            Issue.record("Expected directoryNotFound, got \(String(describing: error))")
+            return
+        }
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: destination.path).isEmpty)
     }
 }
 

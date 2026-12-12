@@ -68,7 +68,15 @@ extension DefaultDirectory {
     public func copy(to parent: any Directory, overwrite: Bool) throws -> any Directory {
         let destinationPath = (parent.path as NSString).appendingPathComponent(name)
 
-        try performCopy(from: path, to: destinationPath, overwrite: overwrite)
+        let sourcePath = copySourcePath
+        var isDir: ObjCBool = false
+
+        // Without a trailing slash, copyItem would also copy a regular file or a dangling symlink.
+        guard FileManager.default.fileExists(atPath: sourcePath, isDirectory: &isDir), isDir.boolValue else {
+            throw FileSystemError.directoryNotFound(path)
+        }
+
+        try performCopy(from: sourcePath, to: destinationPath, overwrite: overwrite)
 
         return DefaultDirectory(path: destinationPath)
     }
@@ -219,6 +227,23 @@ extension DefaultDirectory {
                 return fullPath
             }
         }
+    }
+}
+
+// MARK: - Internal Helpers
+extension DefaultDirectory {
+    /// The source path `copy(to:overwrite:)` hands to `FileManager.copyItem`.
+    ///
+    /// It must not end in `/`. When the running app is built for macOS 26 or later,
+    /// `copyItem` from a slash-ending folder path also writes each top-level item
+    /// beside the copy as `<name><item>`. Resolving symlinks drops the trailing slash
+    /// while still copying a linked folder's contents rather than the link itself,
+    /// and leaves `/` as `/`.
+    ///
+    /// The OS picks that behavior from the main executable's deployment target, so the
+    /// test runner can't reproduce it; tests check this path directly instead.
+    var copySourcePath: String {
+        URL(fileURLWithPath: path).resolvingSymlinksInPath().path
     }
 }
 

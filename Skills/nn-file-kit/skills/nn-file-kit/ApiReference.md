@@ -273,6 +273,7 @@ public struct DefaultDirectory: Directory, Sendable
 - `createSubdirectory(named:)` throws if the subdirectory already exists; `createSubfolderIfNeeded(named:)` returns the existing folder if present
 - `subdirectory(named:)` throws `FileSystemError.directoryNotFound` when absent or not a directory
 - `copy(to:overwrite:)` / `copyFile(named:to:overwrite:)` use `FileManager.copyItem` — bytes, nested structure, and symlinks are preserved. With `overwrite: true` an existing destination is **removed first** (not atomic); with `false`, an existing destination makes the copy throw
+- `copy(to:overwrite:)` on a directory reached through a symlink copies the linked folder's contents (the copy is a real directory, not a link); symlinks *inside* the tree are copied as symlinks. If the source is missing, a regular file, or a broken symlink, it throws `FileSystemError.directoryNotFound(path)` and copies nothing. The copy is correct regardless of the consuming app's deployment target — earlier versions flattened the folder's top-level items beside the copy in apps built for macOS 26+
 - `fileContentsEqual(named:in:)` uses `FileManager.contentsEqual` (byte comparison, binary-safe)
 - `findFiles` recursive mode uses `FileManager.enumerator`; non-recursive uses `contentsOfDirectory`; extension match is exact (`pathExtension == ext`)
 - `readFile(named:)` throws `FileSystemError.fileNotFound` when the file is absent
